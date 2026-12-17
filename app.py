@@ -18,7 +18,17 @@ start, end = st.sidebar.slider('Death date range', min_value=min_d, max_value=ma
 all_states = sorted(df['state'].unique())
 states = st.sidebar.multiselect('State', all_states, default=all_states)
 
-f = df[(df['date'].dt.date >= start) & (df['date'].dt.date <= end) & (df['state'].isin(states))]
+all_ages = ['0-17', '18-39', '40-59', '60-74', '75+']
+ages = st.sidebar.multiselect('Age group', all_ages, default=all_ages)
+
+nationality = st.sidebar.radio('Nationality', ['All', 'Malaysian', 'Non-Malaysian'], index=0)
+
+f = df[(df['date'].dt.date >= start) & (df['date'].dt.date <= end) & (df['state'].isin(states))
+       & (df['age_group'].astype(str).isin(ages))]
+if nationality == 'Malaysian':
+    f = f[f['malaysian'] == 1]
+elif nationality == 'Non-Malaysian':
+    f = f[f['malaysian'] == 0]
 
 # ---------- Headline ----------
 st.title('COVID-19 deaths in Malaysia, March 2020 to May 2024')
@@ -36,20 +46,20 @@ c4.metric('Peak month', monthly.idxmax().strftime('%b %Y') if len(monthly) else 
 st.subheader('Monthly deaths')
 monthly_df = monthly.rename('deaths').reset_index()
 monthly_df['date'] = monthly_df['date'].dt.to_timestamp()
-st.plotly_chart(px.line(monthly_df, x='date', y='deaths', markers=True), use_container_width=True)
+st.plotly_chart(px.line(monthly_df, x='date', y='deaths', markers=True), width='stretch')
 
 left, right = st.columns(2)
 with left:
     st.subheader('Deaths by state')
     by_state = f.groupby('state').size().sort_values().reset_index(name='deaths')
-    st.plotly_chart(px.bar(by_state, x='deaths', y='state', orientation='h'), use_container_width=True)
+    st.plotly_chart(px.bar(by_state, x='deaths', y='state', orientation='h'), width='stretch')
 with right:
     st.subheader('Deaths by age group')
     by_age = f.groupby('age_group', observed=True).size().reset_index(name='deaths')
-    st.plotly_chart(px.bar(by_age, x='age_group', y='deaths'), use_container_width=True)
+    st.plotly_chart(px.bar(by_age, x='age_group', y='deaths'), width='stretch')
 
 st.subheader('Days from positive test to death')
-st.plotly_chart(px.histogram(f, x='days_to_death', nbins=30, range_x=[0, 30]), use_container_width=True)
+st.plotly_chart(px.histogram(f, x='days_to_death', nbins=30, range_x=[0, 30]), width='stretch')
 
 # ---------- Predictive view: decision tree, target = BID (brought-in-dead) ----------
 # Values taken from the Power BI report's ModelKPI and Confusion Matrix visuals.
